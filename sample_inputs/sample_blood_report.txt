@@ -1,0 +1,28 @@
+Patient: John D., 52-year-old male, 88 kg, 175 cm.
+
+Chief complaint: fatigue, increased thirst, blurred vision for the past 3 months.
+No known allergies. Currently taking Lisinopril 10mg/day for hypertension.
+
+Blood pressure: 148/94 mmHg
+Heart rate: 82 bpm
+SpO2: 97%
+
+BLOOD TEST RESULTS
+------------------
+HbA1c:           8.6%          (reference: <5.7%)
+Fasting glucose: 11.2 mmol/L   (reference: 3.9–5.5 mmol/L)
+Total cholesterol: 6.8 mmol/L  (reference: <5.2 mmol/L)
+LDL:             4.7 mmol/L    (reference: <3.4 mmol/L)
+HDL:             0.9 mmol/L    (reference: >1.0 mmol/L)
+Triglycerides:   3.1 mmol/L    (reference: <1.7 mmol/L)
+TSH:             2.1 mIU/L     (reference: 0.4–4.0 mIU/L)
+Creatinine:      108 µmol/L    (reference: 62–115 µmol/L)
+eGFR:            64 mL/min     (reference: >60 mL/min)
+WBC:             7.2 × 10⁹/L   (reference: 4.0–11.0)
+Haemoglobin:     138 g/L       (reference: 130–175 g/L)
+Platelets:       215 × 10⁹/L   (reference: 150–400)
+ALT:             42 U/L        (reference: 7–40 U/L)
+AST:             38 U/L        (reference: 10–40 U/L)
+
+Family history: father had type 2 diabetes; mother had cardiovascular disease.
+Lifestyle: sedentary desk job, smokes 5 cigarettes/day, alcohol ~10 units/week.

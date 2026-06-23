@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medical Predictor</title>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a;
+    --border: #2e3352; --text: #e2e8f0; --muted: #8892a4;
+    --accent: #4f8ef7; --accent2: #7c6af7;
+    --green: #34d399; --yellow: #fbbf24; --red: #f87171; --orange: #fb923c;
+    --radius: 10px; --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; min-height: 100vh; }
+
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 32px; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 1.25rem; font-weight: 600; }
+  header span { font-size: 0.8rem; color: var(--muted); background: var(--surface2); padding: 3px 10px; border-radius: 20px; border: 1px solid var(--border); }
+
+  .layout { display: grid; grid-template-columns: 420px 1fr; gap: 0; height: calc(100vh - 57px); }
+
+  /* ── Left panel (form) ── */
+  .form-panel { background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+  .section-title { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+
+  label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+  input[type=text], textarea, select {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font-family: var(--font); font-size: 0.9rem; padding: 8px 12px;
+    transition: border-color 0.15s;
+  }
+  input[type=text]:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 120px; }
+  #report_text { min-height: 180px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  details { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  summary { padding: 10px 14px; cursor: pointer; font-size: 0.85rem; font-weight: 600; user-select: none; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  summary::after { content: '▸'; color: var(--muted); transition: transform 0.2s; }
+  details[open] summary::after { transform: rotate(90deg); }
+  .details-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border); }
+
+  .file-zone { border: 2px dashed var(--border); border-radius: 6px; padding: 16px; text-align: center; cursor: pointer; transition: border-color 0.2s; }
+  .file-zone:hover { border-color: var(--accent); }
+  .file-zone input { display: none; }
+  .file-zone p { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+  #file-list { font-size: 0.8rem; color: var(--green); margin-top: 6px; }
+
+  .btn-analyze {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 8px; color: #fff; cursor: pointer;
+    font-size: 1rem; font-weight: 600; padding: 13px;
+    transition: opacity 0.2s; width: 100%;
+  }
+  .btn-analyze:hover { opacity: 0.88; }
+  .btn-analyze:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Right panel (results) ── */
+  .results-panel { overflow-y: auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+
+  .placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); gap: 10px; text-align: center; }
+  .placeholder svg { opacity: 0.2; }
+
+  .spinner { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 40px; color: var(--muted); }
+  .spin { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .card-header { padding: 12px 18px; font-weight: 600; font-size: 0.9rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+  .card-body { padding: 16px 18px; }
+
+  .summary-text { line-height: 1.65; color: var(--text); }
+
+  /* Conditions */
+  .condition { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .condition:last-child { border-bottom: none; }
+  .cond-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .cond-name { font-weight: 600; font-size: 0.95rem; }
+  .alert-badge { background: var(--red); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.05em; }
+  .icd { font-size: 0.75rem; color: var(--muted); }
+  .conf-bar-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .conf-bar-bg { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .conf-bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .conf-label { font-size: 0.8rem; font-weight: 600; min-width: 44px; text-align: right; }
+  .urgency-tag { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 20px; margin-right: 6px; }
+  .evidence { font-size: 0.82rem; color: var(--muted); margin-top: 6px; padding-left: 12px; }
+  .evidence li { margin-bottom: 3px; }
+
+  /* Trends */
+  .trend-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+  .trend-row:last-child { border-bottom: none; }
+  .trend-marker { flex: 1; font-weight: 500; }
+  .trend-vals { color: var(--muted); min-width: 120px; text-align: right; }
+  .trend-icon { font-size: 1rem; min-width: 20px; text-align: center; }
+
+  /* Drug interactions */
+  .drug-row { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+  .drug-row:last-child { border-bottom: none; }
+  .drug-pair { font-weight: 600; margin-bottom: 3px; }
+  .drug-effect { color: var(--muted); }
+  .drug-rec { color: var(--yellow); margin-top: 3px; }
+
+  /* Recommendations */
+  .rec-section { margin-bottom: 14px; }
+  .rec-section:last-child { margin-bottom: 0; }
+  .rec-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+  .rec-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .rec-list li::before { content: '→ '; color: var(--accent); }
+
+  /* Red flags */
+  .red-flag { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.35); border-radius: 6px; padding: 10px 14px; font-size: 0.88rem; color: var(--red); }
+
+  /* Severity + overall risk colours */
+  .sev-major, .risk-high { color: var(--red); }
+  .sev-moderate, .risk-moderate { color: var(--orange); }
+  .sev-minor { color: var(--yellow); }
+  .risk-low, .risk-none { color: var(--green); }
+  .urg-immediate { background: rgba(248,113,113,0.2); color: var(--red); }
+  .urg-urgent { background: rgba(251,146,60,0.2); color: var(--orange); }
+  .urg-routine { background: rgba(251,191,36,0.15); color: var(--yellow); }
+  .urg-monitor { background: rgba(79,142,247,0.15); color: var(--accent); }
+  .urg-none { background: rgba(52,211,153,0.15); color: var(--green); }
+
+  .disclaimer { font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 14px; line-height: 1.55; }
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4f8ef7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+  <h1>Medical Predictor</h1>
+  <span>Local AI · No cloud</span>
+</header>
+
+<div class="layout">
+
+  <!-- ── FORM PANEL ── -->
+  <div class="form-panel">
+
+    <div>
+      <div class="section-title">Patient</div>
+      <label for="patient_id">Patient ID <small>(optional — enables trend tracking)</small></label>
+      <input type="text" id="patient_id" placeholder="e.g. JohnD_52 or leave blank">
+    </div>
+
+    <div>
+      <div class="section-title">Blood Report / Symptoms</div>
+      <label for="report_text">Paste your report or describe symptoms</label>
+      <textarea id="report_text" placeholder="e.g. HbA1c 8.6%, LDL 4.7 mmol/L, fatigue, increased thirst..."></textarea>
+    </div>
+
+    <div>
+      <div class="section-title">Medical History</div>
+      <label for="medical_history">Past conditions, surgeries, family history</label>
+      <textarea id="medical_history" placeholder="e.g. Type 2 diabetes diagnosed 2019, appendectomy 2015, father had cardiovascular disease..."></textarea>
+    </div>
+
+    <div>
+      <div class="section-title">Scans / Images</div>
+      <div class="file-zone" onclick="document.getElementById('image_upload').click()">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8892a4" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <p>Click to upload X-ray, MRI, CT (JPEG / PNG)</p>
+        <input type="file" id="image_upload" multiple accept="image/*">
+      </div>
+      <div id="file-list"></div>
+    </div>
+
+    <details>
+      <summary>Environmental &amp; Geographical Context</summary>
+      <div class="details-body">
+        <div class="grid2">
+          <div><label>City</label><input type="text" id="env_city" placeholder="e.g. London"></div>
+          <div><label>Country</label><input type="text" id="env_country" placeholder="e.g. UK"></div>
+        </div>
+        <div class="grid3">
+          <div><label>Air Quality (AQI)</label><input type="text" id="env_aqi" placeholder="e.g. 85"></div>
+          <div><label>Altitude (m)</label><input type="text" id="env_altitude" placeholder="e.g. 1800"></div>
+          <div><label>Climate</label><input type="text" id="env_climate" placeholder="e.g. Temperate"></div>
+        </div>
+        <div>
+          <label>Water Quality</label>
+          <input type="text" id="env_water_quality" placeholder="e.g. Hard water, chlorinated municipal supply">
+        </div>
+        <div>
+          <label>Sun Exposure</label>
+          <input type="text" id="env_sun_exposure" placeholder="e.g. Limited — mostly indoors, overcast region">
+        </div>
+      </div>
+    </details>
+
+    <button class="btn-analyze" id="btn-analyze" onclick="runAnalysis()">Analyse Report</button>
+
+  </div>
+
+  <!-- ── RESULTS PANEL ── -->
+  <div class="results-panel" id="results-panel">
+    <div class="placeholder">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <p>Fill in your report and click <strong>Analyse Report</strong></p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // File upload label
+  document.getElementById('image_upload').addEventListener('change', function() {
+    const names = Array.from(this.files).map(f => f.name).join(', ');
+    document.getElementById('file-list').textContent = names ? '✓ ' + names : '';
+  });
+
+  async function runAnalysis() {
+    const reportText = document.getElementById('report_text').value.trim();
+    if (!reportText) { alert('Please enter a blood report or symptoms.'); return; }
+
+    const btn = document.getElementById('btn-analyze');
+    btn.disabled = true;
+    btn.textContent = 'Analysing…';
+
+    const panel = document.getElementById('results-panel');
+    panel.innerHTML = '<div class="spinner"><div class="spin"></div><span>Running pipeline — this may take 1–3 minutes on first run…</span></div>';
+
+    const fd = new FormData();
+    fd.append('report_text', reportText);
+    fd.append('medical_history', document.getElementById('medical_history').value);
+    fd.append('patient_id', document.getElementById('patient_id').value);
+    fd.append('env_city', document.getElementById('env_city').value);
+    fd.append('env_country', document.getElementById('env_country').value);
+    fd.append('env_aqi', document.getElementById('env_aqi').value);
+    fd.append('env_altitude', document.getElementById('env_altitude').value);
+    fd.append('env_climate', document.getElementById('env_climate').value);
+    fd.append('env_water_quality', document.getElementById('env_water_quality').value);
+    fd.append('env_sun_exposure', document.getElementById('env_sun_exposure').value);
+    const files = document.getElementById('image_upload').files;
+    for (const f of files) fd.append('images', f);
+
+    try {
+      const resp = await fetch('/analyze', { method: 'POST', body: fd });
+      if (!resp.ok) { const e = await resp.json(); throw new Error(e.detail || resp.statusText); }
+      const data = await resp.json();
+      renderResults(data);
+    } catch(err) {
+      panel.innerHTML = `<div class="card"><div class="card-header" style="color:var(--red)">Error</div><div class="card-body">${err.message}</div></div>`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Analyse Report';
+    }
+  }
+
+  function confColour(c) {
+    if (c >= 0.95) return 'var(--red)';
+    if (c >= 0.80) return 'var(--orange)';
+    if (c >= 0.50) return 'var(--yellow)';
+    return 'var(--green)';
+  }
+
+  function urgClass(u) {
+    return 'urg-' + (u || '').toLowerCase();
+  }
+
+  function renderResults(d) {
+    const a = d.analysis || {};
+    const trends = d.trends || {};
+    const dc = d.drug_check || {};
+    let html = '';
+
+    // Red flags
+    if ((a.red_flags || []).length) {
+      html += '<div>';
+      for (const f of a.red_flags) {
+        html += `<div class="red-flag">⚠ ${esc(f)}</div>`;
+      }
+      html += '</div>';
+    }
+
+    // Summary
+    if (a.summary) {
+      html += `<div class="card">
+        <div class="card-header">📋 Summary</div>
+        <div class="card-body"><p class="summary-text">${esc(a.summary)}</p></div>
+      </div>`;
+    }
+
+    // Conditions
+    const conds = a.possible_conditions || [];
+    if (conds.length) {
+      let rows = '';
+      for (const c of conds) {
+        const conf = c.confidence || 0;
+        const pct = (conf * 100).toFixed(1);
+        const alert = c.high_confidence_alert ? '<span class="alert-badge">⚠ HIGH CONFIDENCE</span>' : '';
+        const evid = (c.supporting_evidence || []).map(e => `<li>${esc(e)}</li>`).join('');
+        rows += `<div class="condition">
+          <div class="cond-top">
+            <span class="cond-name">${esc(c.name || '')} ${alert}</span>
+            <span class="icd">${esc(c.icd10_code || '')}</span>
+          </div>
+          <div class="conf-bar-wrap">
+            <div class="conf-bar-bg"><div class="conf-bar-fill" style="width:${pct}%;background:${confColour(conf)}"></div></div>
+            <span class="conf-label" style="color:${confColour(conf)}">${pct}%</span>
+          </div>
+          <span class="urgency-tag ${urgClass(c.urgency)}">${esc(c.urgency || '')}</span>
+          ${evid ? `<ul class="evidence">${evid}</ul>` : ''}
+        </div>`;
+      }
+      html += `<div class="card">
+        <div class="card-header">🔍 Possible Conditions</div>
+        <div class="card-body">${rows}</div>
+      </div>`;
+    }
+
+    // Trends
+    if (trends.has_history && (trends.trends || []).length) {
+      const prev = trends.previous_date ? new Date(trends.previous_date).toLocaleDateString() : '?';
+      let rows = '';
+      for (const t of trends.trends) {
+        const icon = t.direction === 'worsening' ? '🔴' : t.direction === 'improving' ? '🟢' : '⚪';
+        rows += `<div class="trend-row">
+          <span class="trend-icon">${icon}</span>
+          <span class="trend-marker">${esc(t.marker)}</span>
+          <span class="trend-vals">${t.previous} → <strong>${t.current}</strong> ${esc(t.unit)}</span>
+        </div>`;
+      }
+      html += `<div class="card">
+        <div class="card-header">📈 Trends <small style="color:var(--muted);font-weight:400">(vs ${prev})</small></div>
+        <div class="card-body">${rows}
+          <p style="font-size:0.78rem;color:var(--muted);margin-top:10px">🔴 ${trends.worsening_count} worsening &nbsp; 🟢 ${trends.improving_count} improving</p>
+        </div>
+      </div>`;
+    }
+
+    // Drug interactions
+    if (dc.interactions && dc.interactions.length) {
+      let rows = dc.interactions.map(i => `
+        <div class="drug-row">
+          <div class="drug-pair sev-${(i.severity||'').toLowerCase()}">${esc(i.item_a)} ↔ ${esc(i.item_b)} <small>[${esc(i.severity)}]</small></div>
+          <div class="drug-effect">${esc(i.clinical_effect || '')}</div>
+          <div class="drug-rec">→ ${esc(i.recommendation || '')}</div>
+        </div>`).join('');
+      html += `<div class="card">
+        <div class="card-header">💊 Drug &amp; Supplement Interactions
+          <span class="risk-${(dc.overall_risk||'none').toLowerCase()}" style="margin-left:auto;font-size:0.8rem">Overall risk: ${esc(dc.overall_risk)}</span>
+        </div>
+        <div class="card-body">${rows}
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:10px">${esc(dc.summary||'')}</p>
+        </div>
+      </div>`;
+    }
+
+    // Recommendations
+    const recs = a.recommendations || {};
+    const recSections = [
+      ['diet', '🥗 Diet'],
+      ['lifestyle', '🏃 Lifestyle'],
+      ['supplements', '💊 Supplements'],
+      ['medical_actions', '🏥 Medical Actions'],
+    ];
+    let recHtml = '';
+    for (const [key, label] of recSections) {
+      const items = recs[key] || [];
+      if (!items.length) continue;
+      recHtml += `<div class="rec-section">
+        <div class="rec-label">${label}</div>
+        <ul class="rec-list">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+      </div>`;
+    }
+    if (recHtml) {
+      html += `<div class="card">
+        <div class="card-header">✅ Recommendations</div>
+        <div class="card-body">${recHtml}</div>
+      </div>`;
+    }
+
+    // Imaging
+    if ((d.image_data || []).length) {
+      let imgHtml = '';
+      for (const img of d.image_data) {
+        const findings = (img.potential_findings || []).map(f =>
+          `<li>${esc(f.finding)} — ${esc(f.severity)} (${(f.confidence*100).toFixed(0)}%)</li>`
+        ).join('');
+        imgHtml += `<div style="margin-bottom:12px">
+          <strong>${esc(img.modality)} / ${esc(img.body_region)}</strong><br>
+          ${(img.observations||[]).map(o=>`<span style="color:var(--muted);font-size:0.83rem">• ${esc(o)}</span>`).join('<br>')}
+          ${findings ? `<ul style="margin-top:6px;padding-left:16px;font-size:0.83rem">${findings}</ul>` : ''}
+        </div>`;
+      }
+      html += `<div class="card">
+        <div class="card-header">🩻 Imaging Findings</div>
+        <div class="card-body">${imgHtml}</div>
+      </div>`;
+    }
+
+    // Disclaimer
+    html += `<p class="disclaimer">⚠ ${esc(a.disclaimer || 'This analysis is generated by an AI and is not a substitute for professional medical advice.')}</p>`;
+
+    document.getElementById('results-panel').innerHTML = html;
+  }
+
+  function esc(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+</script>
+</body>
+</html>

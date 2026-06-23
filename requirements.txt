@@ -1,0 +1,13 @@
+# Core HTTP client (Ollama REST API)
+requests>=2.31.0
+
+# Terminal formatting (optional but strongly recommended)
+rich>=13.0.0
+
+# Image format support
+Pillow>=10.0.0
+
+# Web UI
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
