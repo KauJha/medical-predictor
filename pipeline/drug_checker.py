@@ -65,6 +65,8 @@ def check_interactions(medications: list[str], additions: list[str]) -> dict:
     """
     empty = {"interactions": [], "overall_risk": "None", "summary": "No interactions identified."}
 
+    medications = medications or []
+    additions = additions or []
     all_items = [m for m in medications if m] + [a for a in additions if a]
     if len(all_items) < 2:
         return empty

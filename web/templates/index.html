@@ -22,7 +22,7 @@
   .layout { display: grid; grid-template-columns: 420px 1fr; gap: 0; height: calc(100vh - 57px); }
 
   /* ── Left panel (form) ── */
-  .form-panel { background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+  .form-panel { background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; min-height: 0; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
 
   .section-title { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
 
@@ -36,8 +36,6 @@
   textarea { resize: vertical; min-height: 120px; }
   #report_text { min-height: 180px; }
 
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 
   details { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   summary { padding: 10px 14px; cursor: pointer; font-size: 0.85rem; font-weight: 600; user-select: none; list-style: none; display: flex; justify-content: space-between; align-items: center; }
@@ -61,7 +59,7 @@
   .btn-analyze:disabled { opacity: 0.4; cursor: not-allowed; }
 
   /* ── Right panel (results) ── */
-  .results-panel { overflow-y: auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
+  .results-panel { overflow-y: auto; min-height: 0; padding: 28px 32px; display: flex; flex-direction: column; gap: 24px; }
 
   .placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); gap: 10px; text-align: center; }
   .placeholder svg { opacity: 0.2; }
@@ -70,8 +68,9 @@
   .spin { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-  .card-header { padding: 12px 18px; font-weight: 600; font-size: 0.9rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+  /* flex-shrink:0 stops the flex column from compressing cards below their content height */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; flex-shrink: 0; }
+  .card-header { padding: 12px 18px; font-weight: 600; font-size: 0.9rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .card-body { padding: 16px 18px; }
 
   .summary-text { line-height: 1.65; color: var(--text); }
@@ -79,9 +78,10 @@
   /* Conditions */
   .condition { padding: 12px 0; border-bottom: 1px solid var(--border); }
   .condition:last-child { border-bottom: none; }
-  .cond-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-  .cond-name { font-weight: 600; font-size: 0.95rem; }
-  .alert-badge { background: var(--red); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.05em; }
+  /* min-width:0 lets the name flex-item shrink so the badge never overflows the card */
+  .cond-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .cond-name { font-weight: 600; font-size: 0.95rem; min-width: 0; word-break: break-word; }
+  .alert-badge { background: var(--red); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; letter-spacing: 0.05em; white-space: nowrap; flex-shrink: 0; }
   .icd { font-size: 0.75rem; color: var(--muted); }
   .conf-bar-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
   .conf-bar-bg { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
@@ -135,7 +135,36 @@
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4f8ef7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
   <h1>Medical Predictor</h1>
   <span>Local AI · No cloud</span>
+  <div style="margin-left:auto;display:flex;gap:8px">
+    <button onclick="openHistory()" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 14px;cursor:pointer;font-size:0.82rem;font-weight:600;display:flex;align-items:center;gap:6px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      History
+    </button>
+    <button onclick="clearAllHistory()" style="background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.35);color:var(--red);border-radius:6px;padding:5px 14px;cursor:pointer;font-size:0.82rem;font-weight:600;display:flex;align-items:center;gap:6px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+      Clear Data
+    </button>
+  </div>
 </header>
+
+<!-- ── HISTORY MODAL ── -->
+<div id="history-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;align-items:center;justify-content:center">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;width:min(860px,94vw);max-height:86vh;display:flex;flex-direction:column;overflow:hidden">
+    <div style="padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px">
+      <span style="font-weight:700;font-size:1rem">Stored Analyses</span>
+      <button onclick="clearAllHistory()" style="margin-left:auto;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.4);color:var(--red);border-radius:6px;padding:4px 12px;cursor:pointer;font-size:0.78rem;font-weight:600">Clear All</button>
+      <button onclick="closeHistory()" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:4px 12px;cursor:pointer;font-size:0.78rem">Close</button>
+    </div>
+    <div style="display:grid;grid-template-columns:200px 1fr;flex:1;overflow:hidden;min-height:0">
+      <!-- Patient list -->
+      <div id="hist-patient-list" style="border-right:1px solid var(--border);overflow-y:auto;padding:10px 0"></div>
+      <!-- Snapshots -->
+      <div id="hist-detail" style="overflow-y:auto;padding:20px 24px;font-size:0.85rem">
+        <p style="color:var(--muted)">Select a patient to view their history.</p>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="layout">
 
@@ -161,37 +190,25 @@
     </div>
 
     <div>
-      <div class="section-title">Scans / Images</div>
+      <div class="section-title">Reports &amp; Scans</div>
       <div class="file-zone" onclick="document.getElementById('image_upload').click()">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8892a4" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-        <p>Click to upload X-ray, MRI, CT (JPEG / PNG)</p>
-        <input type="file" id="image_upload" multiple accept="image/*">
+        <p>Blood report PDF · X-ray · MRI · CT scan</p>
+        <p style="font-size:0.75rem;margin-top:2px">PDF, JPEG, PNG — text PDFs go to the text parser; scanned PDFs &amp; images go to the vision model</p>
+        <input type="file" id="image_upload" multiple accept="image/*,.pdf,application/pdf">
       </div>
       <div id="file-list"></div>
     </div>
 
-    <details>
-      <summary>Environmental &amp; Geographical Context</summary>
-      <div class="details-body">
-        <div class="grid2">
-          <div><label>City</label><input type="text" id="env_city" placeholder="e.g. London"></div>
-          <div><label>Country</label><input type="text" id="env_country" placeholder="e.g. UK"></div>
-        </div>
-        <div class="grid3">
-          <div><label>Air Quality (AQI)</label><input type="text" id="env_aqi" placeholder="e.g. 85"></div>
-          <div><label>Altitude (m)</label><input type="text" id="env_altitude" placeholder="e.g. 1800"></div>
-          <div><label>Climate</label><input type="text" id="env_climate" placeholder="e.g. Temperate"></div>
-        </div>
-        <div>
-          <label>Water Quality</label>
-          <input type="text" id="env_water_quality" placeholder="e.g. Hard water, chlorinated municipal supply">
-        </div>
-        <div>
-          <label>Sun Exposure</label>
-          <input type="text" id="env_sun_exposure" placeholder="e.g. Limited — mostly indoors, overcast region">
-        </div>
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="section-title" style="margin:0">Environmental &amp; Geographical</div>
+        <button onclick="copyEnvTemplate()" style="background:var(--surface2);border:1px solid var(--border);color:var(--accent);border-radius:5px;padding:3px 10px;cursor:pointer;font-size:0.75rem;font-weight:600">Copy template</button>
       </div>
-    </details>
+      <label for="env_text">Location, air &amp; water quality, climate — edit values after each colon</label>
+      <textarea id="env_text" style="min-height:154px;font-family:monospace;font-size:0.82rem;line-height:1.75"
+        placeholder="City: &#10;Country: &#10;Air Quality (AQI 0–500): &#10;Altitude (metres): &#10;Water Quality: &#10;Climate: &#10;Sun Exposure: "></textarea>
+    </div>
 
     <button class="btn-analyze" id="btn-analyze" onclick="runAnalysis()">Analyse Report</button>
 
@@ -229,23 +246,27 @@
     fd.append('report_text', reportText);
     fd.append('medical_history', document.getElementById('medical_history').value);
     fd.append('patient_id', document.getElementById('patient_id').value);
-    fd.append('env_city', document.getElementById('env_city').value);
-    fd.append('env_country', document.getElementById('env_country').value);
-    fd.append('env_aqi', document.getElementById('env_aqi').value);
-    fd.append('env_altitude', document.getElementById('env_altitude').value);
-    fd.append('env_climate', document.getElementById('env_climate').value);
-    fd.append('env_water_quality', document.getElementById('env_water_quality').value);
-    fd.append('env_sun_exposure', document.getElementById('env_sun_exposure').value);
+    fd.append('env_text', document.getElementById('env_text').value);
     const files = document.getElementById('image_upload').files;
     for (const f of files) fd.append('images', f);
 
     try {
       const resp = await fetch('/analyze', { method: 'POST', body: fd });
-      if (!resp.ok) { const e = await resp.json(); throw new Error(e.detail || resp.statusText); }
+      if (!resp.ok) {
+        // Server always returns JSON errors now, but fall back to plain text
+        // in case something truly unexpected happens (proxy error, etc.)
+        let msg = resp.statusText;
+        try { const e = await resp.json(); msg = e.detail || msg; }
+        catch { msg = await resp.text().catch(() => msg); }
+        throw new Error(msg);
+      }
       const data = await resp.json();
       renderResults(data);
     } catch(err) {
-      panel.innerHTML = `<div class="card"><div class="card-header" style="color:var(--red)">Error</div><div class="card-body">${err.message}</div></div>`;
+      panel.innerHTML = `<div class="card">
+        <div class="card-header" style="color:var(--red)">⚠ Error</div>
+        <div class="card-body" style="white-space:pre-wrap;font-family:monospace;font-size:0.82rem">${esc(err.message)}</div>
+      </div>`;
     } finally {
       btn.disabled = false;
       btn.textContent = 'Analyse Report';
@@ -403,6 +424,121 @@
 
   function esc(s) {
     return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  const ENV_TEMPLATE = `City: \nCountry: \nAir Quality (AQI 0–500): \nAltitude (metres): \nWater Quality: \nClimate: \nSun Exposure: `;
+
+  function copyEnvTemplate() {
+    const ta = document.getElementById('env_text');
+    if (!ta.value.trim()) {
+      ta.value = ENV_TEMPLATE;
+    } else if (confirm('Replace current text with blank template?')) {
+      ta.value = ENV_TEMPLATE;
+    }
+    ta.focus();
+  }
+
+  // ── History modal ─────────────────────────────────────────────────────────
+
+  async function openHistory() {
+    const modal = document.getElementById('history-modal');
+    modal.style.display = 'flex';
+    const list = document.getElementById('hist-patient-list');
+    list.innerHTML = '<p style="padding:12px;color:var(--muted);font-size:0.82rem">Loading…</p>';
+    document.getElementById('hist-detail').innerHTML = '<p style="color:var(--muted)">Select a patient.</p>';
+    try {
+      const resp = await fetch('/patients');
+      const patients = await resp.json();
+      if (!patients.length) {
+        list.innerHTML = '<p style="padding:12px;color:var(--muted);font-size:0.82rem">No stored history yet.</p>';
+        return;
+      }
+      list.innerHTML = patients.map(p => `
+        <div onclick="loadPatient('${esc(p)}')"
+          style="padding:10px 16px;cursor:pointer;border-bottom:1px solid var(--border);font-size:0.83rem;font-weight:500;transition:background 0.1s"
+          onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">
+          👤 ${esc(p)}
+        </div>`).join('');
+    } catch(e) {
+      list.innerHTML = `<p style="padding:12px;color:var(--red);font-size:0.82rem">${esc(e.message)}</p>`;
+    }
+  }
+
+  function closeHistory() {
+    document.getElementById('history-modal').style.display = 'none';
+  }
+
+  // Close on backdrop click
+  document.getElementById('history-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeHistory();
+  });
+
+  async function loadPatient(id) {
+    const detail = document.getElementById('hist-detail');
+    detail.innerHTML = '<p style="color:var(--muted)">Loading…</p>';
+    try {
+      const resp = await fetch(`/history/${encodeURIComponent(id)}`);
+      if (!resp.ok) throw new Error((await resp.json()).detail);
+      const snapshots = await resp.json();
+      detail.innerHTML = `<h3 style="margin-bottom:16px;font-size:0.95rem">Patient: ${esc(id)} &nbsp;<span style="color:var(--muted);font-weight:400">(${snapshots.length} visit${snapshots.length!==1?'s':''})</span></h3>` +
+        snapshots.map((snap, i) => renderSnapshot(snap, i, snapshots.length)).join('');
+    } catch(e) {
+      detail.innerHTML = `<p style="color:var(--red)">${esc(e.message)}</p>`;
+    }
+  }
+
+  function renderSnapshot(snap, i, total) {
+    const date = new Date(snap.timestamp).toLocaleString();
+    const conds = (snap.analysis?.possible_conditions || []);
+    const condHtml = conds.length
+      ? conds.map(c => {
+          const conf = ((c.confidence||0)*100).toFixed(1);
+          const col = c.confidence>=0.95?'var(--red)':c.confidence>=0.8?'var(--orange)':'var(--yellow)';
+          return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)">
+            <span>${esc(c.name)}</span>
+            <span style="color:${col};font-weight:600">${conf}%</span>
+          </div>`;
+        }).join('')
+      : '<p style="color:var(--muted)">No conditions identified.</p>';
+
+    const markers = snap.text_data?.blood_markers || {};
+    const markerHtml = Object.entries(markers).length
+      ? Object.entries(markers).map(([k,v]) =>
+          `<span style="display:inline-block;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:2px 7px;margin:2px;font-size:0.78rem">${esc(k)}: ${esc(String(v?.value??'—'))} ${esc(v?.unit||'')}</span>`
+        ).join('')
+      : '<span style="color:var(--muted)">None extracted.</span>';
+
+    return `<details ${i===total-1?'open':''} style="border:1px solid var(--border);border-radius:8px;margin-bottom:12px;overflow:hidden">
+      <summary style="padding:10px 14px;cursor:pointer;font-weight:600;background:var(--surface2);list-style:none;display:flex;justify-content:space-between">
+        <span>Visit ${i+1} of ${total}</span><span style="color:var(--muted);font-weight:400">${esc(date)}</span>
+      </summary>
+      <div style="padding:14px">
+        <div style="margin-bottom:12px">
+          <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px">Summary</div>
+          <p style="line-height:1.6">${esc(snap.analysis?.summary||'—')}</p>
+        </div>
+        <div style="margin-bottom:12px">
+          <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px">Conditions</div>
+          ${condHtml}
+        </div>
+        <div>
+          <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px">Blood Markers</div>
+          <div>${markerHtml}</div>
+        </div>
+      </div>
+    </details>`;
+  }
+
+  async function clearAllHistory() {
+    if (!confirm('Delete all stored patient history? This cannot be undone.')) return;
+    try {
+      const resp = await fetch('/history', { method: 'DELETE' });
+      const data = await resp.json();
+      alert(data.detail || 'History cleared.');
+      openHistory();
+    } catch(e) {
+      alert('Error: ' + e.message);
+    }
   }
 </script>
 </body>

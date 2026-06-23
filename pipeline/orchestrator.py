@@ -91,15 +91,17 @@ def run_pipeline(
     # --- Stage 4: drug interaction check ---
     if verbose:
         print("\n[4/4] Checking drug/supplement interactions...")
-    medications = results["text_data"].get("medications", [])
-    recs = results["analysis"].get("recommendations", {})
-    additions = recs.get("supplements", []) + recs.get("medical_actions", [])
+    # Use `or []` / `or {}` — .get(key, default) only fires when the key is MISSING,
+    # not when it exists but is null. The LLM sometimes returns null for list fields.
+    medications = results["text_data"].get("medications") or []
+    recs = results["analysis"].get("recommendations") or {}
+    additions = (recs.get("supplements") or []) + (recs.get("medical_actions") or [])
     results["drug_check"] = check_interactions(medications, additions)
 
     # --- Trend tracking ---
     if patient_id:
         results["trends"] = compute_trends(
-            patient_id, results["text_data"].get("blood_markers", {})
+            patient_id, results["text_data"].get("blood_markers") or {}
         )
         save_snapshot(patient_id, results)
     else:

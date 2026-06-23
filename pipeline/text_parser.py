@@ -58,8 +58,20 @@ def parse_text_report(raw_text: str) -> dict:
     """
     prompt = PROMPT_TEMPLATE.format(input_text=raw_text.strip())
     result = generate_json(TEXT_MODEL, prompt, SYSTEM)
-    # Ensure expected top-level keys exist
-    for key in ("patient", "symptoms", "blood_markers", "vital_signs",
-                "medications", "medical_history", "other_notes"):
-        result.setdefault(key, {} if key in ("patient", "blood_markers", "vital_signs") else [])
+
+    # Coerce null values — setdefault only fires on missing keys, not null ones
+    for key in ("patient", "blood_markers", "vital_signs"):
+        if not isinstance(result.get(key), dict):
+            result[key] = {}
+    for key in ("symptoms", "medications", "medical_history"):
+        if not isinstance(result.get(key), list):
+            result[key] = []
+    if not isinstance(result.get("other_notes"), str):
+        result["other_notes"] = ""
+
+    # Coerce null values inside blood_markers entries
+    for marker, info in (result.get("blood_markers") or {}).items():
+        if not isinstance(info, dict):
+            result["blood_markers"][marker] = {"value": None, "unit": "", "reference_range": None}
+
     return result
